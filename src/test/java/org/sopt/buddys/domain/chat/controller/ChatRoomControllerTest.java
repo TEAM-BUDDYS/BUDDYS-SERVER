@@ -66,6 +66,34 @@ class ChatRoomControllerTest {
         .build();
   }
 
+  @DisplayName("채팅방을 새로 생성하면 isNewRoom을 true로 응답한다")
+  @Test
+  void createChatRoom_newRoom_returnsIsNewRoomTrue() throws Exception {
+    // given
+    Long chatRoomId = 1L;
+    Long participantUserId = 2L;
+    ChatRoom chatRoom = createChatRoom(chatRoomId);
+    ReflectionTestUtils.setField(chatRoom, "createdAt", LocalDateTime.of(2026, 7, 7, 14, 30));
+    User participant = createUser(participantUserId);
+
+    when(chatRoomService.createOrGetChatRoom(LOGIN_USER_ID, participantUserId))
+        .thenReturn(new ChatRoomResult(chatRoom, participant, false, false, false, true));
+
+    // when
+    ResultActions result = mockMvc.perform(post("/api/v1/chat-rooms")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("""
+            {"participantUserId": 2}
+            """));
+
+    // then
+    result
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.chatRoomId").value(chatRoomId))
+        .andExpect(jsonPath("$.data.isNewRoom").value(true))
+        .andExpect(jsonPath("$.data.newRoom").doesNotExist());
+  }
+
   @DisplayName("채팅방 상세 조회는 코스 기록 가능 여부를 응답에 포함한다")
   @Test
   void getChatRoom_returnsCanRecordCourse() throws Exception {
