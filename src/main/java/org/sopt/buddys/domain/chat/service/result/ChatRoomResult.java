@@ -8,7 +8,8 @@ public record ChatRoomResult(
     User participant,
     boolean hasBlocked,
     boolean hasReported,
-    boolean canRecordCourse
+    boolean canRecordCourse,
+    boolean newRoom
 ) {
 
   public boolean canSendMessage() {

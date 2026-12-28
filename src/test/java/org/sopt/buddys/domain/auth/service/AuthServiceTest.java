@@ -47,7 +47,7 @@ public class AuthServiceTest {
     String redirectUri = "http://localhost:3000/oauth/callback";
     String kakaoAccessToken = "kakao-access-token";
     KakaoUserInfo kakaoUserInfo = createKakaoUserInfo("12345");
-    AuthTokens expectedTokens = new AuthTokens(1L, "jwt-token", "refresh-token", false);
+    AuthTokens expectedTokens = new AuthTokens(1L, "jwt-token", "refresh-token", false, true);
 
     given(kakaoAuthClient.getAccessToken(code, redirectUri)).willReturn(kakaoAccessToken);
     given(kakaoAuthClient.getUserInfo(kakaoAccessToken)).willReturn(kakaoUserInfo);

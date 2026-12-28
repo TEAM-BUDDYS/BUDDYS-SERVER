@@ -60,7 +60,7 @@ public class AuthController {
     AuthTokens tokens = authService.kakaoLogin(code, redirectUri);
     addRefreshTokenCookie(response, tokens.refreshToken());
     return ResponseEntity.ok(
-        BaseResponse.success(GlobalSuccessCode.OK, new LoginResponse(tokens.userId(), tokens.accessToken(), tokens.onboardingCompleted()))
+        BaseResponse.success(GlobalSuccessCode.OK, LoginResponse.from(tokens))
     );
   }
 
@@ -81,7 +81,7 @@ public class AuthController {
     AuthTokens tokens = authService.googleLogin(code, redirectUri);
     addRefreshTokenCookie(response, tokens.refreshToken());
     return ResponseEntity.ok(
-        BaseResponse.success(GlobalSuccessCode.OK, new LoginResponse(tokens.userId(), tokens.accessToken(), tokens.onboardingCompleted()))
+        BaseResponse.success(GlobalSuccessCode.OK, LoginResponse.from(tokens))
     );
   }
 
@@ -102,7 +102,7 @@ public class AuthController {
     AuthTokens tokens = authService.reissue(refreshToken);
     addRefreshTokenCookie(response, tokens.refreshToken());
     return ResponseEntity.ok(
-        BaseResponse.success(GlobalSuccessCode.OK, new LoginResponse(tokens.userId(), tokens.accessToken(), tokens.onboardingCompleted()))
+        BaseResponse.success(GlobalSuccessCode.OK, LoginResponse.from(tokens))
     );
   }
 

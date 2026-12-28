@@ -60,10 +60,16 @@ public class ChatRoomService {
     User participant = getActiveUser(participantUserId);
     String directChatKey = DirectChatKey.from(userId, participantUserId);
 
-    ChatRoom chatRoom = chatRoomRepository.findByDirectChatKey(directChatKey)
+    DirectChatRoom directChatRoom = chatRoomRepository.findByDirectChatKey(directChatKey)
+        .map(existingChatRoom -> new DirectChatRoom(existingChatRoom, false))
         .orElseGet(() -> createChatRoom(userId, participantUserId, directChatKey));
 
-    return toChatRoomResult(userId, chatRoom, participant);
+    return toChatRoomResult(
+        userId,
+        directChatRoom.chatRoom(),
+        participant,
+        directChatRoom.newRoom()
+    );
   }
 
   public ChatRoomListResult getChatRooms(
@@ -134,13 +140,19 @@ public class ChatRoomService {
         chatRoomMemberRepository.findChatRoomDetailByIdAndUserId(chatRoomId, userId)
             .orElseThrow(() -> chatRoomAccessException(chatRoomId));
 
-    return toChatRoomResult(userId, chatRoomDetail.getChatRoom(), chatRoomDetail.getParticipant());
+    return toChatRoomResult(
+        userId,
+        chatRoomDetail.getChatRoom(),
+        chatRoomDetail.getParticipant(),
+        false
+    );
   }
 
   private ChatRoomResult toChatRoomResult(
       Long userId,
       ChatRoom chatRoom,
-      User participant
+      User participant,
+      boolean newRoom
   ) {
 
     return new ChatRoomResult(
@@ -148,7 +160,8 @@ public class ChatRoomService {
         participant,
         chatUserBlockRepository.existsByBlockerIdAndBlockedId(userId, participant.getId()),
         chatUserReportRepository.existsByReporterIdAndReportedId(userId, participant.getId()),
-        canRecordCourse(chatRoom.getId())
+        canRecordCourse(chatRoom.getId()),
+        newRoom
     );
   }
 
@@ -203,19 +216,22 @@ public class ChatRoomService {
     );
   }
 
-  private ChatRoom createChatRoom(
+  private DirectChatRoom createChatRoom(
       Long userId,
       Long participantUserId,
       String directChatKey
   ) {
 
     try {
-      return chatRoomCommandService.createDirectChatRoom(userId, participantUserId, directChatKey);
+      return new DirectChatRoom(
+          chatRoomCommandService.createDirectChatRoom(userId, participantUserId, directChatKey),
+          true
+      );
     } catch (DataIntegrityViolationException e) {
       if (!isDirectChatKeyDuplicate(e)) {
         throw e;
       }
-      return findDirectChatRoomAfterDuplicateKey(directChatKey, e);
+      return new DirectChatRoom(findDirectChatRoomAfterDuplicateKey(directChatKey, e), false);
     }
   }
 
@@ -273,4 +289,5 @@ public class ChatRoomService {
     }
   }
 
+  private record DirectChatRoom(ChatRoom chatRoom, boolean newRoom) {}
 }

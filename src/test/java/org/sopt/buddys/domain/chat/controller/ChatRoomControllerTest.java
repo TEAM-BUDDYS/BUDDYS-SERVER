@@ -76,7 +76,7 @@ class ChatRoomControllerTest {
     User participant = createUser(2L);
 
     when(chatRoomService.getChatRoom(LOGIN_USER_ID, chatRoomId))
-        .thenReturn(new ChatRoomResult(chatRoom, participant, false, false, true));
+        .thenReturn(new ChatRoomResult(chatRoom, participant, false, false, true, false));
 
     // when
     ResultActions result = mockMvc.perform(get("/api/v1/chat-rooms/{chatRoomId}", chatRoomId));
@@ -87,7 +87,8 @@ class ChatRoomControllerTest {
         .andExpect(jsonPath("$.data.chatRoomId").value(chatRoomId))
         .andExpect(jsonPath("$.data.participant.userId").value(2L))
         .andExpect(jsonPath("$.data.canSendMessage").value(true))
-        .andExpect(jsonPath("$.data.canRecordCourse").value(true));
+        .andExpect(jsonPath("$.data.canRecordCourse").value(true))
+        .andExpect(jsonPath("$.data.isNewRoom").value(false));
 
     verify(chatRoomService).getChatRoom(LOGIN_USER_ID, chatRoomId);
   }

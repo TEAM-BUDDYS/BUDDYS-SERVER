@@ -1,5 +1,6 @@
 package org.sopt.buddys.domain.chat.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
 import org.sopt.buddys.domain.chat.service.result.ChatRoomResult;
@@ -27,7 +28,13 @@ public record ChatRoomResponse(
 
     @Schema(description = "코스 기록 가능 여부. "
         + "채팅방에서 양측이 주고받은 메시지가 20개 이상이면 true입니다.", example = "false")
-    boolean canRecordCourse
+    boolean canRecordCourse,
+
+    @JsonProperty("isNewRoom")
+    @Schema(description = "이번 요청으로 채팅방이 새로 생성되었는지 여부. "
+        + "기존 채팅방을 반환하거나 상세 조회한 경우 false입니다.",
+        example = "false", requiredMode = Schema.RequiredMode.REQUIRED)
+    boolean newRoom
 ) {
 
   public static ChatRoomResponse from(ChatRoomResult result) {
@@ -38,7 +45,8 @@ public record ChatRoomResponse(
         result.canSendMessage(),
         result.hasBlocked(),
         result.hasReported(),
-        result.canRecordCourse()
+        result.canRecordCourse(),
+        result.newRoom()
     );
   }
 }

@@ -2,6 +2,7 @@ package org.sopt.buddys.domain.chat.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.sopt.buddys.domain.chat.repository.ChatRoomMemberRepository;
 import org.sopt.buddys.domain.chat.repository.ChatRoomRepository;
+import org.sopt.buddys.domain.chat.service.result.ChatRoomResult;
 import org.sopt.buddys.domain.chat.util.DirectChatKey;
 import org.sopt.buddys.domain.user.entity.AuthProvider;
 import org.sopt.buddys.domain.user.entity.User;
@@ -69,10 +71,10 @@ class ChatRoomServiceConcurrencyTest {
     CountDownLatch startLatch = new CountDownLatch(1);
 
     try {
-      Future<Long> firstResult = executorService.submit(
+      Future<ChatRoomResult> firstResult = executorService.submit(
           () -> createChatRoomAtSameTime(user.getId(), participant.getId(), readyLatch, startLatch)
       );
-      Future<Long> secondResult = executorService.submit(
+      Future<ChatRoomResult> secondResult = executorService.submit(
           () -> createChatRoomAtSameTime(user.getId(), participant.getId(), readyLatch, startLatch)
       );
 
@@ -80,11 +82,14 @@ class ChatRoomServiceConcurrencyTest {
 
       // when
       startLatch.countDown();
-      Long firstChatRoomId = firstResult.get(5, TimeUnit.SECONDS);
-      Long secondChatRoomId = secondResult.get(5, TimeUnit.SECONDS);
+      ChatRoomResult first = firstResult.get(5, TimeUnit.SECONDS);
+      ChatRoomResult second = secondResult.get(5, TimeUnit.SECONDS);
+      Long firstChatRoomId = first.chatRoom().getId();
+      Long secondChatRoomId = second.chatRoom().getId();
 
       // then
       assertThat(firstChatRoomId).isEqualTo(secondChatRoomId);
+      assertThat(List.of(first.newRoom(), second.newRoom())).containsExactlyInAnyOrder(true, false);
       assertThat(chatRoomRepository.count()).isEqualTo(1);
       assertThat(chatRoomMemberRepository.count()).isEqualTo(2);
       assertThat(chatRoomRepository.findByDirectChatKey(directChatKey))
@@ -97,7 +102,7 @@ class ChatRoomServiceConcurrencyTest {
     }
   }
 
-  private Long createChatRoomAtSameTime(
+  private ChatRoomResult createChatRoomAtSameTime(
       Long userId,
       Long participantUserId,
       CountDownLatch readyLatch,
@@ -106,9 +111,7 @@ class ChatRoomServiceConcurrencyTest {
 
     readyLatch.countDown();
     assertThat(startLatch.await(3, TimeUnit.SECONDS)).isTrue();
-    return chatRoomService.createOrGetChatRoom(userId, participantUserId)
-        .chatRoom()
-        .getId();
+    return chatRoomService.createOrGetChatRoom(userId, participantUserId);
   }
 
   private User createUser(

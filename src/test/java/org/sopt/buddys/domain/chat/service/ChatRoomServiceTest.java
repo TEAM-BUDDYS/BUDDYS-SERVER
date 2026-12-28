@@ -222,6 +222,29 @@ class ChatRoomServiceTest {
         ).isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @DisplayName("채팅방을 새로 생성한 요청에서만 신규 채팅방으로 응답한다")
+    @Test
+    void createOrGetChatRoom_returnsNewRoomOnlyWhenCreated() {
+        // given
+        User user = userRepository.save(createUser("user@test.com", "provider-user", "사용자"));
+        User participant = userRepository.save(
+                createUser("participant@test.com", "provider-participant", "상대방")
+        );
+
+        // when
+        ChatRoomResult created = chatRoomService.createOrGetChatRoom(user.getId(), participant.getId());
+        ChatRoomResult requestedAgain = chatRoomService.createOrGetChatRoom(user.getId(), participant.getId());
+        ChatRoomResult requestedByParticipant =
+                chatRoomService.createOrGetChatRoom(participant.getId(), user.getId());
+        ChatRoomResult detail = chatRoomService.getChatRoom(user.getId(), created.chatRoom().getId());
+
+        // then
+        assertThat(created.newRoom()).isTrue();
+        assertThat(requestedAgain.newRoom()).isFalse();
+        assertThat(requestedByParticipant.newRoom()).isFalse();
+        assertThat(detail.newRoom()).isFalse();
+    }
+
     @DisplayName("내가 참여한 채팅방을 조회하면 채팅방과 상대방 정보를 반환한다")
     @Test
     void getChatRoom_joinedChatRoom_returnsChatRoomDetail() {
