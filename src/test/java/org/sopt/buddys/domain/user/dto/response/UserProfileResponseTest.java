@@ -2,6 +2,7 @@ package org.sopt.buddys.domain.user.dto.response;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,8 @@ import org.sopt.buddys.domain.user.entity.AuthProvider;
 import org.sopt.buddys.domain.user.entity.User;
 import org.sopt.buddys.domain.user.service.result.UserProfileResult;
 import org.sopt.buddys.domain.user.service.result.UserProfileResult.OrderedTagResult;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 class UserProfileResponseTest {
 
@@ -113,6 +116,41 @@ class UserProfileResponseTest {
     assertThat(response.representativeTags())
         .extracting(OrderedTagResponse::id)
         .containsExactly(27L, 1L, 13L);
+  }
+
+  @DisplayName("내 프로필은 파견 시작 및 종료 월을 YYYY-MM 형식으로 직렬화한다")
+  @Test
+  void from_serializesExchangePeriodAsYearMonth() {
+    // given
+    User user = User.builder()
+        .id(1L)
+        .nickname("버디")
+        .exchangeStartDate(YearMonth.of(2027, 3))
+        .exchangeEndDate(YearMonth.of(2027, 8))
+        .build();
+
+    // when
+    JsonNode json = new JsonMapper().valueToTree(
+        UserProfileResponse.from(new UserProfileResult(user, List.of()))
+    );
+
+    // then
+    assertThat(json.get("exchangeStartDate").asString()).isEqualTo("2027-03");
+    assertThat(json.get("exchangeEndDate").asString()).isEqualTo("2027-08");
+  }
+
+  @DisplayName("파견 정보를 입력하지 않았으면 파견 시작 및 종료 월을 null로 반환한다")
+  @Test
+  void from_withoutExchangePeriod_returnsNull() {
+    // given
+    User user = createUser(false, false);
+
+    // when
+    UserProfileResponse response = UserProfileResponse.from(new UserProfileResult(user, List.of()));
+
+    // then
+    assertThat(response.exchangeStartDate()).isNull();
+    assertThat(response.exchangeEndDate()).isNull();
   }
 
   private User createUser(boolean universityVerified, boolean exchangeVerified) {

@@ -56,8 +56,10 @@ public class AuthTransactionService {
       String providerId,
       Supplier<User> newUserSupplier
   ) {
-    User user = userRepository.findByProviderAndProviderId(provider, providerId)
+    SocialUser socialUser = userRepository.findByProviderAndProviderId(provider, providerId)
+        .map(existingUser -> new SocialUser(existingUser, false))
         .orElseGet(() -> saveNewUser(provider, providerId, newUserSupplier));
+    User user = socialUser.user();
 
     String jwt = jwtProvider.generateToken(user.getId());
     String refreshToken = jwtProvider.generateRefreshToken(user.getId());
@@ -67,19 +69,26 @@ public class AuthTransactionService {
         RefreshToken.of(user.getId(), refreshToken, jwtProperties.refreshTokenExpiration())
     );
 
-    return new AuthTokens(user.getId(), jwt, refreshToken, userService.isOnboardingCompleted(user));
+    return new AuthTokens(
+        user.getId(),
+        jwt,
+        refreshToken,
+        userService.isOnboardingCompleted(user),
+        socialUser.newUser()
+    );
   }
 
-  private User saveNewUser(
+  private SocialUser saveNewUser(
       AuthProvider provider,
       String providerId,
       Supplier<User> newUserSupplier
   ) {
     try {
-      return socialUserTransactionService.create(newUserSupplier.get());
+      return new SocialUser(socialUserTransactionService.create(newUserSupplier.get()), true);
     } catch (DataIntegrityViolationException e) {
       if (isConstraintViolation(e, PROVIDER_UNIQUE_CONSTRAINT)) {
         return socialUserTransactionService.findByProviderAndProviderId(provider, providerId)
+            .map(existingUser -> new SocialUser(existingUser, false))
             .orElseThrow(() -> e);
       }
       if (isConstraintViolation(e, NICKNAME_UNIQUE_CONSTRAINT)) {
@@ -105,4 +114,6 @@ public class AuthTransactionService {
     }
     return false;
   }
+
+  private record SocialUser(User user, boolean newUser) {}
 }

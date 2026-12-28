@@ -16,7 +16,11 @@ import org.sopt.buddys.global.swagger.CommonErrorResponses;
 
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-@Operation(summary = "채팅방 생성", description = "상대방과의 1:1 채팅방이 없으면 생성하고, 이미 있으면 기존 채팅방을 반환합니다.")
+@Operation(
+    summary = "채팅방 생성",
+    description = "상대방과의 1:1 채팅방이 없으면 생성하고, 이미 있으면 기존 채팅방을 반환합니다. "
+        + "새로 생성한 경우에만 isNewRoom이 true로 응답됩니다."
+)
 @ApiResponses({
     @ApiResponse(responseCode = "200", description = "채팅방 조회 또는 생성 성공"),
     @ApiResponse(

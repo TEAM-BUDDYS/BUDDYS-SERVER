@@ -15,7 +15,7 @@ reviews:
   review_status: true
   auto_review:
     enabled: true
-    drafts: false
+    drafts: true
     base_branches:
       - "develop"
 

@@ -77,6 +77,7 @@ public class AuthTransactionServiceTest {
     // then
     assertThat(result.accessToken()).isEqualTo("jwt-token");
     assertThat(result.refreshToken()).isEqualTo("refresh-token");
+    assertThat(result.newUser()).isTrue();
     then(socialUserTransactionService).should(times(1)).create(any(User.class));
   }
 
@@ -100,6 +101,7 @@ public class AuthTransactionServiceTest {
     // then
     assertThat(result.accessToken()).isEqualTo("jwt-token");
     assertThat(result.refreshToken()).isEqualTo("refresh-token");
+    assertThat(result.newUser()).isFalse();
     then(socialUserTransactionService).should(never()).create(any(User.class));
   }
 
@@ -168,6 +170,7 @@ public class AuthTransactionServiceTest {
     // then
     assertThat(result.userId()).isEqualTo(1L);
     assertThat(result.accessToken()).isEqualTo("jwt-token");
+    assertThat(result.newUser()).isFalse();
     then(socialUserTransactionService).should().findByProviderAndProviderId(
         AuthProvider.GOOGLE, providerId
     );
@@ -254,6 +257,7 @@ public class AuthTransactionServiceTest {
     // then
     assertThat(result.accessToken()).isEqualTo("jwt-token");
     assertThat(result.refreshToken()).isEqualTo("refresh-token");
+    assertThat(result.newUser()).isFalse();
     then(socialUserTransactionService).should(never()).create(any(User.class));
   }
 

@@ -1,8 +1,12 @@
 package org.sopt.buddys.domain.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.times;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,12 +15,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sopt.buddys.domain.auth.dto.response.AuthTokens;
 import org.sopt.buddys.domain.auth.service.AuthService;
 import org.sopt.buddys.global.response.BaseResponse;
 import org.sopt.buddys.global.security.jwt.JwtProperties;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 class AuthControllerTest {
@@ -32,6 +39,24 @@ class AuthControllerTest {
   @BeforeEach
   void setUp() {
     authController = new AuthController(authService, jwtProperties);
+  }
+
+  @DisplayName("로그인 응답에 신규 가입 여부를 isNewUser로 포함한다")
+  @Test
+  void kakaoLogin_returnsIsNewUser() throws Exception {
+    // given
+    given(authService.kakaoLogin("code", "redirect-uri"))
+        .willReturn(new AuthTokens(1L, "jwt-token", "refresh-token", false, true));
+    MockMvc mockMvc = MockMvcBuilders.standaloneSetup(authController).build();
+
+    // when & then
+    mockMvc.perform(post("/api/v1/auth/kakao")
+            .param("code", "code")
+            .param("redirectUri", "redirect-uri"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.isNewUser").value(true))
+        .andExpect(jsonPath("$.data.newUser").doesNotExist())
+        .andExpect(jsonPath("$.data.onboardingCompleted").value(false));
   }
 
   @DisplayName("로그아웃하면 리프레시 토큰을 폐기하고 쿠키를 만료시킨다")
